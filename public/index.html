@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Facebook Ad Library Downloader</title>
+  <meta name="description" content="Download videos and images from Facebook Ad Library. Paste a link and fetch the ad creative instantly." />
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] },
+          colors: {
+            brand: {
+              50:  '#eef2ff',
+              100: '#e0e7ff',
+              200: '#c7d2fe',
+              300: '#a5b4fc',
+              400: '#818cf8',
+              500: '#6366f1',
+              600: '#4f46e5',
+              700: '#4338ca',
+              800: '#3730a3',
+              900: '#312e81',
+            },
+          },
+        },
+      },
+    };
+  </script>
+
+  <!-- Google Fonts – Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <style>
+    /* Smooth page transitions */
+    *, *::before, *::after { transition: background-color .3s, border-color .3s, color .3s; }
+
+    /* Custom scrollbar for dark mode */
+    .dark ::-webkit-scrollbar { width: 8px; }
+    .dark ::-webkit-scrollbar-track { background: #1e1b4b; }
+    .dark ::-webkit-scrollbar-thumb { background: #4f46e5; border-radius: 4px; }
+
+    /* Pulse animation for spinner */
+    @keyframes spin-gradient {
+      0%   { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+    .spinner {
+      width: 48px; height: 48px;
+      border: 4px solid transparent;
+      border-top-color: #6366f1;
+      border-right-color: #818cf8;
+      border-radius: 50%;
+      animation: spin-gradient .8s linear infinite;
+    }
+
+    /* Fade-in for result card */
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(16px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    .animate-fade-up { animation: fadeUp .5s ease-out forwards; }
+
+    /* Glow on focus */
+    input:focus { box-shadow: 0 0 0 3px rgba(99,102,241,.35); }
+
+    /* Glassmorphism card */
+    .glass {
+      background: rgba(255,255,255,.06);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(255,255,255,.1);
+    }
+    html:not(.dark) .glass {
+      background: rgba(255,255,255,.7);
+      border: 1px solid rgba(0,0,0,.08);
+    }
+
+    /* Tooltip on copy */
+    .tooltip {
+      position: relative;
+    }
+    .tooltip::after {
+      content: 'Copied!';
+      position: absolute;
+      top: -32px; left: 50%;
+      transform: translateX(-50%) scale(0);
+      background: #10b981;
+      color: #fff;
+      font-size: .75rem;
+      padding: 4px 10px;
+      border-radius: 6px;
+      pointer-events: none;
+      opacity: 0;
+      transition: all .25s ease;
+    }
+    .tooltip.show-tooltip::after {
+      transform: translateX(-50%) scale(1);
+      opacity: 1;
+    }
+  </style>
+</head>
+
+<body class="font-sans min-h-screen bg-gradient-to-br from-slate-100 via-white to-indigo-50 dark:from-[#0f0a2e] dark:via-[#150d3a] dark:to-[#1a1145] text-gray-900 dark:text-gray-100 flex flex-col items-center justify-start px-4 py-10">
+
+  <!-- ─── Dark Mode Toggle ───────────────────────────────── -->
+  <button id="themeToggle" onclick="toggleDarkMode()" aria-label="Toggle dark mode"
+    class="fixed top-5 right-5 z-50 w-11 h-11 rounded-xl glass flex items-center justify-center shadow-lg hover:scale-110 active:scale-95 transition-transform">
+    <span id="themeIcon" class="text-xl">🌙</span>
+  </button>
+
+  <!-- ─── Main Card ──────────────────────────────────────── -->
+  <main class="w-full max-w-2xl mt-10">
+    <!-- Header -->
+    <div class="text-center mb-8">
+      <div class="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-gradient-to-br from-brand-500 to-brand-700 shadow-lg shadow-brand-500/30 mb-4">
+        <svg class="w-8 h-8 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"/>
+        </svg>
+      </div>
+      <h1 class="text-3xl sm:text-4xl font-extrabold tracking-tight bg-gradient-to-r from-brand-400 to-brand-600 bg-clip-text text-transparent">
+        Facebook Ad Library Downloader
+      </h1>
+      <p class="mt-2 text-sm text-gray-500 dark:text-gray-400">Paste a Facebook Ad Library link to fetch and download ad creatives</p>
+    </div>
+
+    <!-- Input Card -->
+    <div class="glass rounded-2xl p-6 sm:p-8 shadow-xl">
+      <label for="adUrl" class="block text-sm font-medium text-gray-600 dark:text-gray-300 mb-2">Ad Library URL</label>
+      <div class="flex flex-col sm:flex-row gap-3">
+        <input
+          id="adUrl"
+          type="url"
+          placeholder="Paste Facebook Ad Library Link"
+          class="flex-1 px-4 py-3 rounded-xl bg-white/80 dark:bg-white/5 border border-gray-200 dark:border-white/10 text-gray-900 dark:text-gray-100 placeholder-gray-400 dark:placeholder-gray-500 outline-none text-sm"
+        />
+        <button
+          id="fetchBtn"
+          onclick="fetchAd()"
+          class="px-6 py-3 rounded-xl bg-gradient-to-r from-brand-500 to-brand-600 hover:from-brand-600 hover:to-brand-700 text-white font-semibold text-sm shadow-lg shadow-brand-500/25 hover:shadow-brand-500/40 active:scale-[.97] transition-all disabled:opacity-50 disabled:cursor-not-allowed whitespace-nowrap"
+        >
+          🔍 Fetch Ad
+        </button>
+      </div>
+
+      <!-- Error message -->
+      <div id="errorBox" class="hidden mt-4 px-4 py-3 rounded-xl bg-red-500/10 border border-red-500/20 text-red-400 text-sm"></div>
+    </div>
+
+    <!-- Loading Spinner -->
+    <div id="loadingSection" class="hidden flex-col items-center justify-center mt-10 gap-3">
+      <div class="spinner"></div>
+      <p class="text-sm text-gray-500 dark:text-gray-400 animate-pulse">Launching browser &amp; scraping ad data…</p>
+    </div>
+
+    <!-- Result Section -->
+    <div id="resultSection" class="hidden mt-8 animate-fade-up">
+      <div class="glass rounded-2xl p-6 sm:p-8 shadow-xl space-y-6">
+        <!-- Advertiser -->
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-full bg-gradient-to-br from-brand-400 to-brand-600 flex items-center justify-center text-white font-bold text-lg" id="advertiserAvatar">A</div>
+          <div>
+            <p class="text-xs text-gray-500 dark:text-gray-400 uppercase tracking-wider">Advertiser</p>
+            <p id="advertiserName" class="font-semibold text-lg"></p>
+          </div>
+        </div>
+
+        <!-- Media Preview -->
+        <div id="mediaContainer" class="rounded-xl overflow-hidden bg-black/5 dark:bg-black/20"></div>
+
+        <!-- Description -->
+        <div id="descriptionBox" class="hidden">
+          <p class="text-xs text-gray-500 dark:text-gray-400 uppercase tracking-wider mb-1">Ad Description</p>
+          <p id="adDescription" class="text-sm leading-relaxed text-gray-700 dark:text-gray-300"></p>
+        </div>
+
+        <!-- Action Buttons -->
+        <div class="flex flex-wrap gap-3 pt-2">
+          <button id="downloadBtn" onclick="downloadMedia()"
+            class="flex-1 min-w-[140px] px-5 py-3 rounded-xl bg-gradient-to-r from-emerald-500 to-emerald-600 hover:from-emerald-600 hover:to-emerald-700 text-white font-semibold text-sm shadow-lg shadow-emerald-500/25 hover:shadow-emerald-500/40 active:scale-[.97] transition-all flex items-center justify-center gap-2">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+            Download Media
+          </button>
+          <button id="downloadSrtBtn" onclick="downloadSrt()"
+            class="hidden flex-1 min-w-[140px] px-5 py-3 rounded-xl bg-gradient-to-r from-blue-500 to-blue-600 hover:from-blue-600 hover:to-blue-700 text-white font-semibold text-sm shadow-lg shadow-blue-500/25 hover:shadow-blue-500/40 active:scale-[.97] transition-all flex items-center justify-center gap-2">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+            Download .SRT
+          </button>
+          <button id="copyBtn" onclick="copyLink()"
+            class="tooltip flex-1 min-w-[140px] px-5 py-3 rounded-xl bg-white/10 dark:bg-white/5 border border-gray-200 dark:border-white/10 hover:bg-white/20 dark:hover:bg-white/10 font-semibold text-sm active:scale-[.97] transition-all flex items-center justify-center gap-2">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg>
+            Copy Link
+          </button>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- ─── Footer ─────────────────────────────────────────── -->
+  <footer class="mt-auto pt-12 pb-6 text-center text-xs text-gray-400 dark:text-gray-500 space-y-1">
+    <p>⚠️ This tool is for educational and research purposes.</p>
+    <p>&copy; 2026 Ad Library Downloader</p>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>
