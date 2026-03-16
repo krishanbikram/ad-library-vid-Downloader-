@@ -1,7 +1,8 @@
 const express = require('express');
 const cors = require('cors');
 const rateLimit = require('express-rate-limit');
-const { chromium } = require('playwright');
+const { chromium: playwright } = require('playwright-core');
+const sparticuz = require('@sparticuz/chromium');
 const path = require('path');
 const https = require('https');
 const http = require('http');
@@ -65,9 +66,22 @@ app.post('/fetch-ad', async (req, res) => {
     console.log('[fetch-ad] Launching browser for:', url);
     console.log('[fetch-ad] Extracted ad ID:', adId);
 
-    browser = await chromium.launch({
-      headless: true,
-      args: ['--no-sandbox', '--disable-setuid-sandbox', '--disable-dev-shm-usage', '--disable-gpu'],
+    const isVercel = process.env.VERCEL === '1';
+    const localExecutablePath = process.platform === 'win32'
+      ? 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe'
+      : process.platform === 'linux'
+        ? '/usr/bin/google-chrome'
+        : '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
+        
+    const executablePath = isVercel 
+      ? await sparticuz.executablePath() 
+      : localExecutablePath;
+
+    browser = await playwright.launch({
+      args: isVercel ? sparticuz.args : ['--no-sandbox', '--disable-setuid-sandbox', '--disable-dev-shm-usage', '--disable-gpu'],
+      defaultViewport: sparticuz.defaultViewport,
+      executablePath: executablePath,
+      headless: isVercel ? sparticuz.headless : true,
     });
 
     const context = await browser.newContext({
